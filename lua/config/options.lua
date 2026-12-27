@@ -37,3 +37,12 @@ vim.opt.cursorline = true -- highlight current line
 vim.opt.hlsearch = true -- highlight all matches in search
 vim.opt.ignorecase = true -- ignore case in search
 vim.opt.smartcase = true -- match case if explicitly stated
+
+-- Folding (za to toggle, zM to close all, zR to open all), treesitter.lua sets the fold method
+vim.opt.foldlevelstart = 99 -- start with all folds open
+
+-- Diagnostics
+vim.diagnostic.config({
+	virtual_text = { source = "if_many" }, -- show messages at the end of the line
+	severity_sort = true, -- show errors before warnings
+})

@@ -99,7 +99,8 @@ local function setup_jdtls()
     local bundles = get_bundles()
 
     -- Determine the root directory of the project by looking for these specific markers
-    local root_dir = jdtls.setup.find_root({ '.git', 'mvnw', 'gradlew', 'pom.xml', 'build.gradle' });
+    -- Prefer the git root so that all modules/services of a repository share a single server
+    local root_dir = vim.fs.root(0, '.git') or jdtls.setup.find_root({ 'mvnw', 'gradlew', 'pom.xml', 'build.gradle' })
     
     -- Tell our JDTLS language features it is capable of
     local capabilities = {
@@ -151,7 +152,7 @@ local function setup_jdtls()
                 enabled = true,
                 -- Use the Google Style guide for code formattingh
                 settings = {
-                    url = vim.fn.stdpath("config") .. "/lang_servers/intellij-java-google-style.xml",
+                    url = vim.fn.stdpath("config") .. "/lang_servers/eclipse-java-google-style.xml",
                     profile = "GoogleStyle"
                 }
             },
@@ -173,7 +174,7 @@ local function setup_jdtls()
             },
             -- Setup automatical package import oranization on file save
             saveActions = {
-                organizeImports = true
+                -- organizeImports = true
             },
             -- Customize completion options
             completion = {
@@ -230,7 +231,7 @@ local function setup_jdtls()
             },
             -- enable code lens in the lsp
             referencesCodeLens = {
-                enabled = true
+                enabled = false
             },
             -- enable inlay hints for parameter names,
             inlayHints = {
@@ -255,11 +256,7 @@ local function setup_jdtls()
         -- Setup the java debug adapter of the JDTLS server
         require('jdtls.dap').setup_dap()
 
-        -- Find the main method(s) of the application so the debug adapter can successfully start up the application
-        -- Sometimes this will randomly fail if language server takes to long to startup for the project, if a ClassDefNotFoundException occurs when running
-        -- the debug tool, attempt to run the debug tool while in the main class of the application, or restart the neovim instance
-        -- Unfortunately I have not found an elegant way to ensure this works 100%
-        require('jdtls.dap').setup_dap_main_class_configs()
+        -- Main classes are discovered automatically when a debug session is started (<leader>ds)
         -- Enable jdtls commands to be used in Neovim
         require 'jdtls.setup'.add_commands()
         -- Refresh the codelens

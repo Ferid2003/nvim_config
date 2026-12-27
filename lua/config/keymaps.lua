@@ -35,6 +35,33 @@ vim.keymap.set("n", "<leader><right>", ":vertical resize -20<cr>")
 vim.keymap.set("n", "<leader><up>", ":resize +10<cr>")
 vim.keymap.set("n", "<leader><down>", ":resize -10<cr>")
 
--- Make pasting ignore delete and cut command's and paste most recent yank
-vim.keymap.set("n", "p", '"0p')
-vim.keymap.set("n", "P", '"0P')
+-- Make pasting ignore delete and cut command's and paste most recent yank,
+-- while still pasting text copied from other apps and honouring explicit registers ("ap)
+local function paste(key)
+	return function()
+		local clip = vim.fn.getreg("+")
+		-- registers 1 and - hold the last delete: if the clipboard matches, it came from a delete
+		if vim.v.register == "+" and (clip == vim.fn.getreg("1") or clip == vim.fn.getreg("-")) then
+			return '"0' .. key
+		end
+		return key
+	end
+end
+vim.keymap.set("n", "p", paste("p"), { expr = true, desc = "Paste (ignores deletes)" })
+vim.keymap.set("n", "P", paste("P"), { expr = true, desc = "Paste before (ignores deletes)" })
+
+-- Copy the path of the current file with the line number
+local function yank_path(format)
+	return function()
+		local path = vim.fn.expand(format) .. "#L" .. vim.fn.line(".")
+		vim.fn.setreg("+", path)
+		vim.notify("Copied " .. path)
+	end
+end
+vim.keymap.set("n", "<leader>yf", yank_path("%:."), { desc = "[Y]ank Relative [F]ile Path" })
+vim.keymap.set("n", "<leader>yp", yank_path("%:p"), { desc = "[Y]ank Absolute [P]ath" })
+
+-- Git UI
+vim.keymap.set("n", "<leader>gg", function()
+	require("config.lazygit").open()
+end, { desc = "[G]it Lazy[G]it" })

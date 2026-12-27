@@ -1,59 +1,50 @@
+-- font size of the separate kitty window, the sidebar always uses the font size of the terminal
+local window_font_size = 10
+
 return {
     {
         "nickjvandyke/opencode.nvim",
-        version = "*", -- Latest stable release
-        dependencies = {
-            {
-                -- `snacks.nvim` integration is recommended, but optional
-                ---@module "snacks" <- Loads `snacks.nvim` types for configuration intellisense
-                "folke/snacks.nvim",
-                optional = true,
-                opts = {
-                    input = {}, -- Enhances `ask()`
-                    picker = { -- Enhances `select()`
-                        actions = {
-                            opencode_send = function(...)
-                                return require("opencode").snacks_picker_send(...)
-                            end,
-                        },
-                    },
-                },
-            },
-        },
+        branch = "main", -- supports opencode v2
         config = function()
-            ---@type opencode.Opts
-            vim.g.opencode_opts = {
-                -- Your configuration, if any; goto definition on the type or field for details
-            }
+            vim.o.autoread = true -- reload files that opencode edited
 
-            vim.o.autoread = true -- Required for `opts.events.reload`
+            local function toggle()
+                require("config.sidebar").toggle("opencode", { "opencode" })
+            end
+            vim.keymap.set("n", "<leader>.", toggle, { desc = "Toggle opencode" })
+            vim.keymap.set({ "n", "t" }, "<C-.>", toggle, { desc = "Toggle opencode" })
 
-            -- Recommended/example keymaps
-            vim.keymap.set({ "n", "x" }, "<C-a>", function()
-                require("opencode").ask("@this: ", { submit = true })
-            end, { desc = "Ask opencode…" })
-            vim.keymap.set({ "n", "x" }, "<C-x>", function()
-                require("opencode").select()
-            end, { desc = "Execute opencode action…" })
-            vim.keymap.set({ "n", "t" }, "<C-.>", function()
-                require("opencode").toggle()
-            end, { desc = "Toggle opencode" })
+            vim.keymap.set("n", "<leader>ac", function()
+                require("config.sidebar").toggle("opencode", { "opencode", "--continue" })
+            end, { desc = "[C]ontinue Last Session" })
+            -- a separate window with a smaller font, it connects to neovim because it runs in the same directory
+            vim.keymap.set("n", "<leader>aw", function()
+                vim.system({ "kitty", "--detach", "-o", "font_size=" .. window_font_size, "--directory", vim.fn.getcwd(), "opencode" })
+            end, { desc = "opencode In Its Own [W]indow (Small Font)" })
 
+            -- add the current file, or the file under the cursor in the file explorer, to the opencode prompt
+            vim.keymap.set("n", "<leader>ab", function()
+                local path = vim.api.nvim_buf_get_name(0)
+                if vim.bo.filetype == "NvimTree" then
+                    local node = require("nvim-tree.api").tree.get_node_under_cursor()
+                    path = node and node.absolute_path or ""
+                end
+                if path ~= "" then
+                    require("opencode").mention(path)
+                end
+            end, { desc = "Add [B]uffer Or File To opencode" })
+            vim.keymap.set("x", "<leader>as", function()
+                return require("opencode").operator()
+            end, { desc = "[S]end Selection To opencode", expr = true })
+
+            -- mention code in the opencode prompt
             vim.keymap.set({ "n", "x" }, "go", function()
-                return require("opencode").operator("@this ")
+                return require("opencode").operator()
             end, { desc = "Add range to opencode", expr = true })
             vim.keymap.set("n", "goo", function()
-                return require("opencode").operator("@this ") .. "_"
+                return require("opencode").operator() .. "_"
             end, { desc = "Add line to opencode", expr = true })
 
-            vim.keymap.set("n", "<S-C-u>", function()
-                require("opencode").command("session.half.page.up")
-            end, { desc = "Scroll opencode up" })
-            vim.keymap.set("n", "<S-C-d>", function()
-                require("opencode").command("session.half.page.down")
-            end, { desc = "Scroll opencode down" })
-
-            -- You may want these if you use the opinionated `<C-a>` and `<C-x>` keymaps above — otherwise consider `<leader>o…` (and remove terminal mode from the `toggle` keymap)
             vim.keymap.set("n", "+", "<C-a>", { desc = "Increment under cursor", noremap = true })
             vim.keymap.set("n", "-", "<C-x>", { desc = "Decrement under cursor", noremap = true })
         end,
