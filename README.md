@@ -33,11 +33,7 @@ git clone https://github.com/Ferid2003/nvim_config.git ~/.config/nvim
 nvim
 ```
 
-Plugins, parsers, language servers and formatters are installed on the first start. The Java debugging, testing and Spring Boot tools have to be installed by hand:
-
-```vim
-:MasonInstall java-debug-adapter java-test vscode-spring-boot-tools
-```
+Plugins, parsers, language servers, formatters and the Java debugging and testing tools are installed on the first start. Restart Neovim once everything is installed.
 
 ## Languages
 
